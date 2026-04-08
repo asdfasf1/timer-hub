@@ -1,0 +1,1794 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>타이머 허브</title>
+<style>
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+:root {
+  --accent: #7B83BD;
+  --accent-hover: #6A72A9;
+  --accent-light: #B8BCDA;
+  --accent-glow: rgba(123,131,189,0.15);
+  --bg: #F8F9FA;
+  --surface: #FFFFFF;
+  --surface2: #F3F4F6;
+  --text: #111827;
+  --text2: #6B7280;
+  --text3: #9CA3AF;
+  --border: #E5E7EB;
+  --danger: #EF4444;
+  --success: #10B981;
+  --shadow: 0 4px 20px rgba(0,0,0,0.04);
+  --card-border: rgba(0,0,0,0.03);
+  --radius: 20px;
+  --radius-sm: 12px;
+}
+[data-theme="dark"] {
+  --bg: #0A0A0A;
+  --surface: #141414;
+  --surface2: #262626;
+  --text: #FAFAFA;
+  --text2: #A1A1AA;
+  --text3: #71717A;
+  --border: #27272A;
+  --shadow: 0 8px 32px rgba(0,0,0,0.4);
+  --card-border: rgba(255,255,255,0.05);
+}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { height:100%; }
+body {
+  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, 'Helvetica Neue', 'Segoe UI', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100%;
+  transition: background .3s, color .3s;
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.015em;
+}
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+.app {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 0 16px 40px;
+  min-height: 100vh;
+}
+/* Header */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 32px 0 20px;
+}
+header h1 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.settings-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 20px;
+  color: var(--text2);
+  padding: 6px;
+  border-radius: 12px;
+  transition: all .2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+}
+.settings-btn:hover { background: var(--surface2); color: var(--text); }
+/* Tabs - Minimal segmented control style */
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface2);
+  border-radius: 16px;
+  margin-bottom: 24px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 6px;
+  border: none;
+  background: transparent;
+  color: var(--text2);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 12px;
+  transition: all .2s;
+  white-space: nowrap;
+}
+[data-theme="dark"] .tabs { background: #1F1F1F; }
+.tabs button:hover { color: var(--text); }
+.tabs button.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+/* Panels */
+.panel { display: none; animation: fadeIn .3s ease; }
+.panel.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+/* Common */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--card-border);
+  margin-bottom: 16px;
+}
+.mono {
+  font-family: 'Pretendard', monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 20px;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .2s;
+}
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 4px 12px var(--accent-glow);
+}
+.btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); box-shadow: 0 6px 16px var(--accent-glow); }
+.btn-secondary {
+  background: var(--surface2);
+  color: var(--text);
+}
+.btn-secondary:hover { background: var(--border); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover { opacity: .85; }
+.btn-sm { padding: 8px 14px; font-size: 13px; }
+input[type="text"], input[type="number"], input[type="date"],
+input[type="datetime-local"], input[type="time"], select, textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  font-family: inherit;
+  transition: all .2s;
+  outline: none;
+}
+input:focus, textarea:focus, select:focus { 
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+textarea { resize: vertical; min-height: 80px; }
+.form-group { margin-bottom: 16px; }
+.form-group label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text2);
+  margin-bottom: 8px;
+}
+.form-row { display: flex; gap: 12px; }
+.form-row > * { flex: 1; }
+.divider {
+  height: 1px;
+  background: var(--border);
+  margin: 20px 0;
+}
+.empty-msg {
+  text-align: center;
+  color: var(--text3);
+  padding: 40px 0;
+  font-size: 14px;
+}
+
+/* ===================== POMODORO ===================== */
+.pomo-circle-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 16px 0 32px;
+}
+.pomo-circle {
+  position: relative;
+  width: 260px;
+  height: 260px;
+}
+.pomo-circle svg {
+  width: 260px;
+  height: 260px;
+  transform: rotate(-90deg);
+}
+.pomo-circle .track { stroke: var(--surface2); }
+.pomo-circle .progress {
+  stroke: var(--accent);
+  transition: stroke-dashoffset .5s ease;
+  stroke-linecap: round;
+}
+.pomo-time-display {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+.pomo-time {
+  font-size: 56px;
+  font-weight: 800;
+  letter-spacing: -2px;
+  line-height: 1;
+}
+.pomo-label {
+  font-size: 14px;
+  color: var(--text2);
+  margin-top: 8px;
+  font-weight: 600;
+}
+.pomo-presets {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+.pomo-presets button {
+  padding: 8px 18px;
+  border: 1px solid transparent;
+  background: var(--surface2);
+  color: var(--text2);
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .2s;
+}
+.pomo-presets button:hover {
+  background: var(--border);
+  color: var(--text);
+}
+.pomo-presets button.active {
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+[data-theme="dark"] .pomo-presets button.active {
+  background: var(--text);
+  color: #000;
+}
+.pomo-custom {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 24px;
+  align-items: center;
+}
+.pomo-custom input {
+  width: 80px;
+  text-align: center;
+  padding: 10px 12px;
+}
+.pomo-controls {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+.pomo-controls .btn { min-width: 100px; }
+.pomo-sessions {
+  text-align: center;
+  margin-top: 24px;
+  color: var(--text3);
+  font-size: 13px;
+  font-weight: 500;
+}
+@keyframes breathing {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  50% { transform: translate(-50%, -50%) scale(1.04); opacity: 0.7; }
+}
+.breathing-active .pomo-time-display {
+  animation: breathing 4s ease-in-out infinite;
+}
+
+/* ===================== TRACKER ===================== */
+.tracker-time {
+  font-size: 48px;
+  font-weight: 800;
+  text-align: center;
+  padding: 30px 0 16px;
+  letter-spacing: -1px;
+}
+.tracker-ms {
+  font-size: 24px;
+  color: var(--text3);
+  font-weight: 600;
+}
+.tracker-controls {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  padding-bottom: 12px;
+}
+.tracker-controls .btn { min-width: 90px; }
+.tracker-save-area {
+  display: none;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px dashed var(--border);
+  animation: fadeIn .3s ease;
+}
+.tracker-save-area.show { display: block; }
+.record-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+}
+.record-item:last-child { border-bottom: none; }
+.record-info { flex: 1; min-width: 0; }
+.record-time-val { font-weight: 700; font-size: 16px; }
+.record-memo {
+  font-size: 14px;
+  color: var(--text2);
+  margin-top: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.record-date { font-size: 12px; color: var(--text3); margin-top: 4px; }
+.record-del {
+  background: var(--surface2);
+  border: none;
+  color: var(--text2);
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all .2s;
+  flex-shrink: 0;
+}
+.record-del:hover { background: var(--danger); color: #fff; }
+@keyframes breathingTracker {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(1.03); }
+}
+.breathing-tracker .tracker-time {
+  animation: breathingTracker 4s ease-in-out infinite;
+}
+
+/* ===================== COUNTDOWN ===================== */
+.cd-form { display: flex; gap: 8px; flex-wrap: wrap; }
+.cd-form input[type="text"] { flex: 2; min-width: 120px; }
+.cd-form input[type="date"] { flex: 1.5; min-width: 130px; }
+.cd-form .btn { flex-shrink: 0; }
+.cd-grid {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+.cd-card {
+  background: var(--accent-glow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: 0 8px 32px var(--accent-glow);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  position: relative;
+  transition: transform .2s, box-shadow .2s;
+  overflow: hidden;
+}
+[data-theme="dark"] .cd-card {
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+.cd-card::before {
+  display: none;
+}
+.cd-card:hover { transform: translateY(-2px); box-shadow: 0 12px 40px var(--accent-glow); }
+.cd-card-name {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  padding-right: 32px;
+  color: var(--accent);
+}
+.cd-card-remain {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--accent);
+  margin-bottom: 6px;
+  letter-spacing: -1px;
+}
+.cd-card-date {
+  font-size: 13px;
+  color: var(--accent);
+  opacity: 0.7;
+}
+.cd-card-del {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: transparent;
+  border: none;
+  color: var(--accent);
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all .2s;
+  opacity: 0.6;
+}
+.cd-card-del:hover { background: var(--accent); color: #fff; opacity: 1; }
+.cd-card-passed { opacity: 0.7; filter: grayscale(50%); }
+.cd-card-passed .cd-card-remain { color: var(--accent); opacity: 0.6; }
+
+/* ===================== CALCULATOR ===================== */
+.calc-result {
+  text-align: center;
+  padding: 24px 0 10px;
+  animation: fadeIn .3s ease;
+}
+.calc-result-value {
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--accent);
+  letter-spacing: -1px;
+}
+.calc-result-sub {
+  font-size: 14px;
+  color: var(--text2);
+  margin-top: 8px;
+}
+
+/* ===================== BMI ===================== */
+.bmi-result {
+  text-align: center;
+  padding: 24px 0 10px;
+  animation: fadeIn .3s ease;
+}
+.bmi-value {
+  font-size: 52px;
+  font-weight: 800;
+  color: var(--accent);
+  letter-spacing: -1px;
+}
+.bmi-category {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 6px 16px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.bmi-underweight { background: #DBEAFE; color: #2563EB; }
+.bmi-normal { background: #D1FAE5; color: #059669; }
+.bmi-overweight { background: #FEF3C7; color: #D97706; }
+.bmi-obese { background: #FEE2E2; color: #DC2626; }
+[data-theme="dark"] .bmi-underweight { background: rgba(37,99,235,0.2); color: #60A5FA; }
+[data-theme="dark"] .bmi-normal { background: rgba(5,150,105,0.2); color: #34D399; }
+[data-theme="dark"] .bmi-overweight { background: rgba(217,119,6,0.2); color: #FBBF24; }
+[data-theme="dark"] .bmi-obese { background: rgba(220,38,38,0.2); color: #F87171; }
+.bmi-record {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 15px;
+}
+.bmi-record:last-child { border-bottom: none; }
+
+/* ===================== SETTINGS MODAL ===================== */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  backdrop-filter: blur(4px);
+  z-index: 100;
+  animation: fadeIn .2s ease;
+}
+.modal-overlay.active { display: flex; align-items: flex-end; justify-content: center; }
+.modal-content {
+  background: var(--surface);
+  border-radius: 28px 28px 0 0;
+  padding: 32px 24px 40px;
+  max-width: 520px;
+  width: 100%;
+  max-height: 85vh;
+  overflow-y: auto;
+  animation: slideUp .35s cubic-bezier(0.1, 0.9, 0.2, 1);
+  box-shadow: 0 -10px 40px rgba(0,0,0,0.1);
+}
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+.modal-header h2 { font-size: 20px; font-weight: 800; }
+.modal-close {
+  background: var(--surface2);
+  border: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  color: var(--text2);
+  cursor: pointer;
+  transition: all .2s;
+}
+.modal-close:hover { background: var(--border); color: var(--text); }
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+}
+.setting-row:last-child { border-bottom: none; }
+.setting-label {
+  font-size: 15px;
+  font-weight: 600;
+}
+.setting-desc {
+  font-size: 13px;
+  color: var(--text3);
+  margin-top: 4px;
+}
+/* Toggle Switch */
+.toggle {
+  position: relative;
+  width: 50px;
+  height: 28px;
+  flex-shrink: 0;
+}
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+  position: absolute;
+  inset: 0;
+  background: var(--border);
+  border-radius: 28px;
+  cursor: pointer;
+  transition: .3s ease;
+}
+.toggle-slider::before {
+  content: '';
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  left: 3px;
+  bottom: 3px;
+  background: #fff;
+  border-radius: 50%;
+  transition: .3s cubic-bezier(0.2, 0.85, 0.32, 1.2);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+.toggle input:checked + .toggle-slider { background: var(--accent); }
+.toggle input:checked + .toggle-slider::before { transform: translateX(22px); }
+/* Color Picker */
+.color-options {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.color-opt {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  cursor: pointer;
+  transition: all .2s;
+  position: relative;
+}
+.color-opt:hover { transform: scale(1.1); }
+.color-opt.active { outline: 2px solid var(--text); outline-offset: 2px; border-color: transparent; transform: scale(1.1); }
+
+.export-btns { display: flex; gap: 8px; margin-top: 8px; }
+
+/* ===================== ALARM ===================== */
+.alarm-current-time {
+  font-size: 64px;
+  font-weight: 800;
+  letter-spacing: -2px;
+  padding: 24px 0 4px;
+}
+.alarm-current-date {
+  font-size: 15px;
+  color: var(--text3);
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+.alarm-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--card-border);
+  margin-bottom: 12px;
+  transition: all .3s;
+}
+.alarm-item-time {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+.alarm-item-label {
+  font-size: 14px;
+  color: var(--text2);
+  margin-top: 4px;
+}
+.alarm-item-actions { display: flex; gap: 12px; align-items: center; }
+.alarm-inactive { opacity: 0.5; }
+@keyframes alarmPulse {
+  0%, 100% { border-color: var(--accent); box-shadow: 0 0 0 0 var(--accent-glow); }
+  50% { border-color: var(--accent); box-shadow: 0 0 30px 10px var(--accent-glow); }
+}
+.alarm-firing {
+  animation: alarmPulse .6s ease-in-out infinite;
+  border-color: var(--accent);
+}
+.alarm-flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+  animation: screenFlash .6s ease-in-out infinite;
+}
+@keyframes screenFlash {
+  0%, 100% { background: transparent; }
+  50% { background: var(--accent-glow); }
+}
+
+/* ===================== CALORIE ===================== */
+.cal-cats {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.cal-cats button {
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  background: var(--surface2);
+  color: var(--text2);
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .2s;
+}
+.cal-cats button:hover { background: var(--border); color: var(--text); }
+.cal-cats button.active {
+  background: var(--text);
+  color: var(--bg);
+}
+[data-theme="dark"] .cal-cats button.active {
+  background: #FFF;
+  color: #000;
+}
+.cal-food-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding-bottom: 8px;
+}
+.cal-food-grid::-webkit-scrollbar { width: 4px; }
+.cal-food-chip {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all .2s;
+  background: var(--bg);
+  color: var(--text);
+}
+.cal-food-chip:hover { border-color: var(--accent); color: var(--accent); }
+.cal-food-chip.selected { background: var(--accent); color: #fff; border-color: var(--accent); }
+.cal-meal-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 15px;
+}
+.cal-meal-item:last-child { border-bottom: none; }
+.cal-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 700;
+  padding-top: 8px;
+}
+.cal-total-value {
+  font-size: 24px;
+  color: var(--accent);
+}
+.cal-history-item {
+  padding: 20px 0;
+  border-bottom: 1px dashed var(--border);
+}
+.cal-history-item:last-child { border-bottom: none; }
+.cal-history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.cal-history-foods {
+  font-size: 13px;
+  color: var(--text2);
+  margin-top: 8px;
+}
+
+/* ===================== RESPONSIVE ===================== */
+@media (max-width: 480px) {
+  .app { padding: 0 12px 30px; }
+  header { padding: 24px 0 16px; }
+  .pomo-time { font-size: 48px; }
+  .pomo-circle, .pomo-circle svg { width: 220px; height: 220px; }
+  .tracker-time { font-size: 40px; }
+  .cd-card-remain { font-size: 20px; }
+  .calc-result-value { font-size: 28px; }
+  .bmi-value { font-size: 40px; }
+  .alarm-current-time { font-size: 52px; }
+  .tabs button { font-size: 12px; padding: 10px 6px; }
+  .card { padding: 20px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>타이머 허브</h1>
+    <button class="settings-btn" onclick="openSettings()" title="설정">⚙</button>
+  </header>
+
+  <nav class="tabs">
+    <button data-tab="pomodoro" class="active" onclick="switchTab('pomodoro')">뽀모도로</button>
+    <button data-tab="tracker" onclick="switchTab('tracker')">트래커</button>
+    <button data-tab="countdown" onclick="switchTab('countdown')">디데이</button>
+    <button data-tab="alarm" onclick="switchTab('alarm')">알림</button>
+    <button data-tab="calculator" onclick="switchTab('calculator')">시간계산</button>
+    <button data-tab="bmi" onclick="switchTab('bmi')">BMI</button>
+    <button data-tab="calorie" onclick="switchTab('calorie')">칼로리</button>
+  </nav>
+
+  <!-- ========== POMODORO ========== -->
+  <div id="pomodoro" class="panel active">
+    <div class="card">
+      <div class="pomo-circle-wrap">
+        <div class="pomo-circle" id="pomoCircle">
+          <svg viewBox="0 0 260 260">
+            <circle class="track" cx="130" cy="130" r="115" fill="none" stroke-width="6"/>
+            <circle class="progress" id="pomoProgress" cx="130" cy="130" r="115" fill="none" stroke-width="6"
+              stroke-dasharray="722" stroke-dashoffset="0"/>
+          </svg>
+          <div class="pomo-time-display">
+            <div class="pomo-time mono" id="pomoTime">25:00</div>
+            <div class="pomo-label" id="pomoLabel">집중</div>
+          </div>
+        </div>
+      </div>
+      <div class="pomo-presets">
+        <button onclick="setPomoPreset(25)" class="active" data-min="25">25분</button>
+        <button onclick="setPomoPreset(15)" data-min="15">15분</button>
+        <button onclick="setPomoPreset(5)" data-min="5">5분</button>
+        <button onclick="setPomoPreset(50)" data-min="50">50분</button>
+      </div>
+      <div class="pomo-custom">
+        <input type="number" id="pomoCustomMin" min="1" max="180" placeholder="분" class="mono">
+        <button class="btn btn-secondary btn-sm" onclick="setPomoCustom()">적용</button>
+      </div>
+      <div class="pomo-controls">
+        <button class="btn btn-primary" id="pomoStartBtn" onclick="togglePomo()">시작</button>
+        <button class="btn btn-secondary" onclick="resetPomo()">리셋</button>
+      </div>
+      <div class="pomo-sessions" id="pomoSessions">완료 세션: 0</div>
+    </div>
+  </div>
+
+  <!-- ========== TIME TRACKER ========== -->
+  <div id="tracker" class="panel">
+    <div class="card" id="trackerCard">
+      <div class="tracker-time mono" id="trackerTime">00:00:00<span class="tracker-ms">.00</span></div>
+      <div class="tracker-controls">
+        <button class="btn btn-primary" id="trackerStartBtn" onclick="toggleTracker()">시작</button>
+        <button class="btn btn-secondary" onclick="resetTracker()">리셋</button>
+        <button class="btn btn-secondary" id="trackerSaveBtn" onclick="showTrackerSave()" disabled>저장</button>
+      </div>
+      <div class="tracker-save-area" id="trackerSaveArea">
+        <div class="form-group">
+          <label>메모</label>
+          <textarea id="trackerMemo" placeholder="기록에 대한 메모를 입력하세요..."></textarea>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="saveTrackerRecord()">저장 확인</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="font-size:14px; font-weight:600; margin-bottom:12px;">기록</h3>
+      <div id="trackerRecords"><div class="empty-msg">저장된 기록이 없습니다</div></div>
+    </div>
+  </div>
+
+  <!-- ========== COUNTDOWN ========== -->
+  <div id="countdown" class="panel">
+    <div class="card">
+      <div class="cd-form">
+        <input type="text" id="cdName" placeholder="이벤트 이름">
+        <input type="date" id="cdDate">
+        <button class="btn btn-primary btn-sm" onclick="addCountdown()">추가</button>
+      </div>
+    </div>
+    <div class="cd-grid" id="cdGrid">
+      <div class="empty-msg">디데이을 추가해보세요</div>
+    </div>
+  </div>
+
+  <!-- ========== TIME CALCULATOR ========== -->
+  <div id="calculator" class="panel">
+    <div class="card">
+      <div class="form-group">
+        <label>시작 시간</label>
+        <input type="datetime-local" id="calcStart">
+      </div>
+      <div class="form-group">
+        <label>종료 시간</label>
+        <input type="datetime-local" id="calcEnd">
+      </div>
+      <div style="text-align:center; margin-top:4px;">
+        <button class="btn btn-primary" onclick="calculateTime()">계산</button>
+        <button class="btn btn-secondary" onclick="swapCalcTimes()">↔ 교환</button>
+      </div>
+      <div class="calc-result" id="calcResult" style="display:none;">
+        <div class="calc-result-value" id="calcResultValue"></div>
+        <div class="calc-result-sub" id="calcResultSub"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== BMI ========== -->
+  <div id="bmi" class="panel">
+    <div class="card">
+      <div class="form-row">
+        <div class="form-group">
+          <label>키 (cm)</label>
+          <input type="number" id="bmiHeight" min="50" max="250" placeholder="170">
+        </div>
+        <div class="form-group">
+          <label>체중 (kg)</label>
+          <input type="number" id="bmiWeight" min="10" max="300" step="0.1" placeholder="65">
+        </div>
+      </div>
+      <div style="text-align:center; margin-top:4px;">
+        <button class="btn btn-primary" onclick="calcBMI()">계산 및 기록</button>
+      </div>
+      <div class="bmi-result" id="bmiResult" style="display:none;">
+        <div class="bmi-value mono" id="bmiValue"></div>
+        <div><span class="bmi-category" id="bmiCategory"></span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="font-size:14px; font-weight:600; margin-bottom:12px;">체중 기록</h3>
+      <div id="bmiRecords"><div class="empty-msg">기록이 없습니다</div></div>
+    </div>
+  </div>
+
+  <!-- ========== ALARM ========== -->
+  <div id="alarm" class="panel">
+    <div class="card" style="text-align:center;">
+      <div class="alarm-current-time mono" id="alarmCurrentTime">00:00:00</div>
+      <div class="alarm-current-date" id="alarmCurrentDate"></div>
+    </div>
+    <div class="card">
+      <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
+        <div class="form-group" style="flex:1; min-width:100px; margin:0;">
+          <label>시간</label>
+          <input type="time" id="alarmTimeInput" step="1" onkeydown="if(event.key==='Enter')addAlarm()">
+        </div>
+        <div class="form-group" style="flex:1.5; min-width:120px; margin:0;">
+          <label>라벨</label>
+          <input type="text" id="alarmLabel" placeholder="알림 이름" onkeydown="if(event.key==='Enter')addAlarm()">
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="addAlarm()" style="margin-bottom:0;">추가</button>
+      </div>
+    </div>
+    <div id="alarmList"><div class="empty-msg">설정된 알림이 없습니다</div></div>
+  </div>
+
+  <!-- ========== CALORIE ========== -->
+  <div id="calorie" class="panel">
+    <div class="card">
+      <div class="cal-cats">
+        <button class="active" onclick="filterCalCat('전체')">전체</button>
+        <button onclick="filterCalCat('채소')">채소</button>
+        <button onclick="filterCalCat('단백질')">단백질</button>
+        <button onclick="filterCalCat('탄수화물')">탄수</button>
+        <button onclick="filterCalCat('소스')">소스</button>
+      </div>
+      <div class="cal-food-grid" id="calFoodGrid"></div>
+    </div>
+    <div class="card" id="calAddArea" style="display:none;">
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <div style="flex:1; min-width:100px;">
+          <div style="font-weight:600;" id="calSelectedName"></div>
+          <div style="font-size:12px; color:var(--text2);" id="calSelectedInfo"></div>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <input type="number" id="calAmount" min="0" step="any" style="width:80px; text-align:center;" onkeydown="if(event.key==='Enter')addToMeal()">
+          <span id="calUnit" style="font-size:13px; color:var(--text2); min-width:28px;"></span>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="addToMeal()">추가</button>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="font-size:14px; font-weight:600;">현재 식사</h3>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-secondary btn-sm" onclick="saveMeal()">저장</button>
+          <button class="btn btn-secondary btn-sm" onclick="clearCurrentMeal()">초기화</button>
+        </div>
+      </div>
+      <div id="calMealItems"><div class="empty-msg">재료를 추가해보세요</div></div>
+      <div class="divider"></div>
+      <div class="cal-total" id="calTotal">
+        <span>총 칼로리</span>
+        <span class="cal-total-value mono">0 kcal</span>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="font-size:14px; font-weight:600; margin-bottom:12px;">식사 기록</h3>
+      <div id="calMealHistory"><div class="empty-msg">저장된 기록이 없습니다</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== SETTINGS MODAL ========== -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>설정</h2>
+      <button class="modal-close" onclick="closeSettings()">✕</button>
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">다크 모드</div>
+        <div class="setting-desc">어두운 테마로 전환합니다</div>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="themeToggle" onchange="toggleTheme()">
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">숨쉬기 효과</div>
+        <div class="setting-desc">대기/휴식 중 숫자 애니메이션</div>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="breathToggle" onchange="toggleBreathing()" checked>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+    <div class="setting-row" style="flex-direction:column; align-items:flex-start; gap:10px;">
+      <div class="setting-label">포인트 컬러</div>
+      <div class="color-options" id="colorOptions"></div>
+    </div>
+    <div class="setting-row" style="flex-direction:column; align-items:flex-start; gap:10px;">
+      <div class="setting-label">데이터 관리</div>
+      <div class="export-btns">
+        <button class="btn btn-secondary btn-sm" onclick="exportJSON()">JSON 내보내기</button>
+        <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+          JSON 가져오기
+          <input type="file" accept=".json" onchange="importJSON(event)" style="display:none;">
+        </label>
+        <button class="btn btn-danger btn-sm" onclick="clearAllData()">초기화</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================== STATE ============================== */
+const STORAGE_KEY = 'timerHubData';
+const CIRCUMFERENCE = 2 * Math.PI * 115; // ~722
+const ACCENT_COLORS = {
+  periwinkle: { main:'#7B83BD', hover:'#6A72A9', light:'#B8BCDA', glow:'rgba(123,131,189,0.25)', name:'페리윙클' },
+  rose:       { main:'#BD7B8B', hover:'#A96A78', light:'#DAB8BF', glow:'rgba(189,123,139,0.25)', name:'로즈' },
+  sage:       { main:'#7BBD8D', hover:'#6AA97C', light:'#B8DAC2', glow:'rgba(123,189,141,0.25)', name:'세이지' },
+  lavender:   { main:'#A87BBD', hover:'#956AA9', light:'#CBB8DA', glow:'rgba(168,123,189,0.25)', name:'라벤더' },
+  coral:      { main:'#BD8D7B', hover:'#A97C6A', light:'#DAC2B8', glow:'rgba(189,141,123,0.25)', name:'코랄' },
+  sky:        { main:'#7BA8BD', hover:'#6A95A9', light:'#B8D2DA', glow:'rgba(123,168,189,0.25)', name:'스카이' },
+};
+
+let state = {
+  settings: { theme:'light', accent:'periwinkle', breathing:true },
+  tracker: { records:[] },
+  countdown: { events:[] },
+  bmi: { height:170, records:[] },
+  alarm: { alarms:[] },
+  calorie: { meals:[] },
+};
+
+/* Pomo runtime */
+let pomo = { total:1500, remain:1500, running:false, paused:false, isBreak:false, sessions:0, intervalId:null };
+/* Tracker runtime */
+let trk = { startTime:null, elapsed:0, running:false, stopped:false, animId:null };
+
+/* ============================== STORAGE ============================== */
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+function loadState() {
+  try {
+    const s = localStorage.getItem(STORAGE_KEY);
+    if (s) {
+      const parsed = JSON.parse(s);
+      state.settings = { ...state.settings, ...parsed.settings };
+      state.tracker = { ...state.tracker, ...parsed.tracker };
+      state.countdown = { ...state.countdown, ...parsed.countdown };
+      state.bmi = { ...state.bmi, ...parsed.bmi };
+      if (parsed.alarm) state.alarm = { ...state.alarm, ...parsed.alarm };
+      if (parsed.calorie) state.calorie = { ...state.calorie, ...parsed.calorie };
+    }
+  } catch(e) {}
+}
+
+/* ============================== UTILS ============================== */
+function padZ(n, d=2) { return String(n).padStart(d,'0'); }
+function fmtTime(sec) { const m=Math.floor(sec/60), s=sec%60; return `${padZ(m)}:${padZ(s)}`; }
+function fmtMs(ms) {
+  const tot=Math.floor(ms/10), cs=tot%100, sec=Math.floor(tot/100)%60, min=Math.floor(tot/6000)%60, hr=Math.floor(tot/360000);
+  return { hr:padZ(hr), min:padZ(min), sec:padZ(sec), cs:padZ(cs) };
+}
+function fmtDate(d) {
+  const days=['일','월','화','수','목','금','토'];
+  return `${d.getFullYear()}.${padZ(d.getMonth()+1)}.${padZ(d.getDate())} (${days[d.getDay()]})`;
+}
+function fmtDateShort(d) { return `${d.getFullYear()}.${padZ(d.getMonth()+1)}.${padZ(d.getDate())}`; }
+function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+function playBeep() {
+  try {
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.frequency.value=700; osc.type='sine'; gain.gain.value=0.25;
+    osc.start();
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.6);
+    osc.stop(ctx.currentTime+0.6);
+  } catch(e) {}
+}
+
+/* ============================== TABS ============================== */
+function switchTab(tab) {
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab===tab));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id===tab));
+}
+
+/* ============================== THEME & ACCENT ============================== */
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', state.settings.theme);
+  document.getElementById('themeToggle').checked = state.settings.theme==='dark';
+}
+function toggleTheme() {
+  state.settings.theme = document.getElementById('themeToggle').checked ? 'dark' : 'light';
+  applyTheme(); saveState();
+}
+function applyAccent(name) {
+  const c = ACCENT_COLORS[name] || ACCENT_COLORS.periwinkle;
+  document.documentElement.style.setProperty('--accent', c.main);
+  document.documentElement.style.setProperty('--accent-hover', c.hover);
+  document.documentElement.style.setProperty('--accent-light', c.light);
+  document.documentElement.style.setProperty('--accent-glow', c.glow);
+  document.querySelectorAll('.color-opt').forEach(el => el.classList.toggle('active', el.dataset.color===name));
+  state.settings.accent = name;
+}
+function selectAccent(name) { applyAccent(name); saveState(); }
+function renderColorOptions() {
+  const wrap = document.getElementById('colorOptions');
+  wrap.innerHTML = '';
+  for (const [key, val] of Object.entries(ACCENT_COLORS)) {
+    const el = document.createElement('button');
+    el.className = 'color-opt' + (state.settings.accent===key?' active':'');
+    el.style.background = val.main;
+    el.dataset.color = key;
+    el.title = val.name;
+    el.onclick = () => selectAccent(key);
+    wrap.appendChild(el);
+  }
+}
+function applyBreathing() {
+  document.getElementById('breathToggle').checked = state.settings.breathing;
+}
+function toggleBreathing() {
+  state.settings.breathing = document.getElementById('breathToggle').checked;
+  updatePomoBreathing();
+  updateTrackerBreathing();
+  saveState();
+}
+function updatePomoBreathing() {
+  const circle = document.getElementById('pomoCircle');
+  if (state.settings.breathing && (pomo.paused || pomo.isBreak)) {
+    circle.classList.add('breathing-active');
+  } else {
+    circle.classList.remove('breathing-active');
+  }
+}
+function updateTrackerBreathing() {
+  const card = document.getElementById('trackerCard');
+  if (state.settings.breathing && trk.stopped && !trk.running) {
+    card.classList.add('breathing-tracker');
+  } else {
+    card.classList.remove('breathing-tracker');
+  }
+}
+
+/* ============================== SETTINGS MODAL ============================== */
+function openSettings() { document.getElementById('settingsModal').classList.add('active'); }
+function closeSettings() { document.getElementById('settingsModal').classList.remove('active'); }
+document.getElementById('settingsModal').addEventListener('click', e => { if(e.target===e.currentTarget) closeSettings(); });
+
+/* ============================== POMODORO ============================== */
+function updatePomoDisplay() {
+  document.getElementById('pomoTime').textContent = fmtTime(pomo.remain);
+  const progress = pomo.total > 0 ? pomo.remain / pomo.total : 0;
+  document.getElementById('pomoProgress').setAttribute('stroke-dashoffset', CIRCUMFERENCE * (1 - progress));
+  document.getElementById('pomoSessions').textContent = `완료 세션: ${pomo.sessions}`;
+  document.getElementById('pomoLabel').textContent = pomo.isBreak ? '휴식' : '집중';
+}
+function setPomoPreset(min) {
+  if (pomo.running) return;
+  pomo.total = min * 60;
+  pomo.remain = pomo.total;
+  pomo.isBreak = false;
+  document.querySelectorAll('.pomo-presets button').forEach(b => b.classList.toggle('active', Number(b.dataset.min)===min));
+  updatePomoDisplay();
+  updatePomoBreathing();
+}
+function setPomoCustom() {
+  const v = parseInt(document.getElementById('pomoCustomMin').value);
+  if (!v || v < 1 || v > 180) return;
+  if (pomo.running) return;
+  pomo.total = v * 60;
+  pomo.remain = pomo.total;
+  pomo.isBreak = false;
+  document.querySelectorAll('.pomo-presets button').forEach(b => b.classList.remove('active'));
+  updatePomoDisplay();
+  updatePomoBreathing();
+}
+function togglePomo() {
+  if (pomo.running) {
+    clearInterval(pomo.intervalId);
+    pomo.running = false;
+    pomo.paused = true;
+    document.getElementById('pomoStartBtn').textContent = '계속';
+    updatePomoBreathing();
+  } else {
+    pomo.running = true;
+    pomo.paused = false;
+    document.getElementById('pomoStartBtn').textContent = '멈춤';
+    updatePomoBreathing();
+    pomo.intervalId = setInterval(() => {
+      pomo.remain--;
+      if (pomo.remain <= 0) {
+        clearInterval(pomo.intervalId);
+        pomo.running = false;
+        playBeep();
+        if (!pomo.isBreak) {
+          pomo.sessions++;
+          pomo.isBreak = true;
+          pomo.total = 5 * 60;
+          pomo.remain = pomo.total;
+          document.getElementById('pomoStartBtn').textContent = '휴식 시작';
+        } else {
+          pomo.isBreak = false;
+          pomo.total = 25 * 60;
+          pomo.remain = pomo.total;
+          document.getElementById('pomoStartBtn').textContent = '시작';
+        }
+        updatePomoBreathing();
+      }
+      updatePomoDisplay();
+    }, 1000);
+  }
+  updatePomoDisplay();
+}
+function resetPomo() {
+  clearInterval(pomo.intervalId);
+  pomo.running = false;
+  pomo.paused = false;
+  pomo.isBreak = false;
+  pomo.remain = pomo.total;
+  document.getElementById('pomoStartBtn').textContent = '시작';
+  updatePomoDisplay();
+  updatePomoBreathing();
+}
+
+/* ============================== TIME TRACKER ============================== */
+function renderTrackerTime() {
+  const t = fmtMs(trk.elapsed);
+  document.getElementById('trackerTime').innerHTML =
+    `${t.hr}:${t.min}:${t.sec}<span class="tracker-ms">.${t.cs}</span>`;
+}
+function trackerLoop() {
+  if (!trk.running) return;
+  trk.elapsed = Date.now() - trk.startTime;
+  renderTrackerTime();
+  trk.animId = requestAnimationFrame(trackerLoop);
+}
+function toggleTracker() {
+  if (trk.running) {
+    trk.running = false;
+    trk.stopped = true;
+    cancelAnimationFrame(trk.animId);
+    document.getElementById('trackerStartBtn').textContent = '계속';
+    document.getElementById('trackerSaveBtn').disabled = false;
+    updateTrackerBreathing();
+  } else {
+    trk.startTime = Date.now() - trk.elapsed;
+    trk.running = true;
+    trk.stopped = false;
+    document.getElementById('trackerStartBtn').textContent = '정지';
+    document.getElementById('trackerSaveBtn').disabled = true;
+    document.getElementById('trackerSaveArea').classList.remove('show');
+    updateTrackerBreathing();
+    trackerLoop();
+  }
+}
+function resetTracker() {
+  trk.running = false;
+  trk.stopped = false;
+  trk.elapsed = 0;
+  cancelAnimationFrame(trk.animId);
+  document.getElementById('trackerStartBtn').textContent = '시작';
+  document.getElementById('trackerSaveBtn').disabled = true;
+  document.getElementById('trackerSaveArea').classList.remove('show');
+  renderTrackerTime();
+  updateTrackerBreathing();
+}
+function showTrackerSave() {
+  document.getElementById('trackerSaveArea').classList.toggle('show');
+}
+function saveTrackerRecord() {
+  const t = fmtMs(trk.elapsed);
+  const timeStr = `${t.hr}:${t.min}:${t.sec}.${t.cs}`;
+  const memo = document.getElementById('trackerMemo').value.trim();
+  state.tracker.records.unshift({ id:genId(), time:timeStr, ms:trk.elapsed, memo, date:new Date().toISOString() });
+  document.getElementById('trackerMemo').value = '';
+  document.getElementById('trackerSaveArea').classList.remove('show');
+  saveState();
+  renderTrackerRecords();
+  resetTracker();
+}
+function deleteTrackerRecord(id) {
+  state.tracker.records = state.tracker.records.filter(r => r.id !== id);
+  saveState(); renderTrackerRecords();
+}
+function renderTrackerRecords() {
+  const wrap = document.getElementById('trackerRecords');
+  if (!state.tracker.records.length) { wrap.innerHTML = '<div class="empty-msg">저장된 기록이 없습니다</div>'; return; }
+  wrap.innerHTML = state.tracker.records.map(r => `
+    <div class="record-item">
+      <div class="record-info">
+        <div class="record-time-val mono">${escHtml(r.time)}</div>
+        ${r.memo ? `<div class="record-memo">${escHtml(r.memo)}</div>` : ''}
+        <div class="record-date">${fmtDate(new Date(r.date))}</div>
+      </div>
+      <button class="record-del" onclick="deleteTrackerRecord('${r.id}')" title="삭제">✕</button>
+    </div>
+  `).join('');
+}
+function escHtml(s) { const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+/* ============================== COUNTDOWN ============================== */
+function addCountdown() {
+  const name = document.getElementById('cdName').value.trim();
+  const date = document.getElementById('cdDate').value;
+  if (!name || !date) return;
+  state.countdown.events.push({ id:genId(), name, targetDate:date });
+  document.getElementById('cdName').value = '';
+  document.getElementById('cdDate').value = '';
+  saveState(); renderCountdowns();
+}
+function deleteCountdown(id) {
+  state.countdown.events = state.countdown.events.filter(e => e.id !== id);
+  saveState(); renderCountdowns();
+}
+function getDiffText(targetDate) {
+  const now = new Date();
+  const target = new Date(targetDate + 'T00:00:00');
+  const diff = target - now;
+  if (diff <= 0) {
+    const passed = Math.abs(diff);
+    const days = Math.floor(passed / 86400000);
+    return { text:`${days}일 경과`, passed:true, dday:`D+${days}` };
+  }
+  const days = Math.floor(diff / 86400000);
+  const hours = Math.floor((diff % 86400000) / 3600000);
+  const mins = Math.floor((diff % 3600000) / 60000);
+  let text = '';
+  if (days > 0) text += `${days}일 `;
+  if (hours > 0) text += `${hours}시간 `;
+  if (days === 0 && mins > 0) text += `${mins}분 `;
+  text += '남음';
+  return { text, passed:false, dday:`D-${days}` };
+}
+function renderCountdowns() {
+  const wrap = document.getElementById('cdGrid');
+  if (!state.countdown.events.length) { wrap.innerHTML = '<div class="empty-msg">디데이을 추가해보세요</div>'; return; }
+  wrap.innerHTML = state.countdown.events.map(ev => {
+    const info = getDiffText(ev.targetDate);
+    const target = new Date(ev.targetDate + 'T00:00:00');
+    return `
+      <div class="cd-card${info.passed?' cd-card-passed':''}">
+        <div class="cd-card-name">${escHtml(ev.name)}</div>
+        <div class="cd-card-remain mono">${info.dday} &nbsp;·&nbsp; ${info.text}</div>
+        <div class="cd-card-date">${fmtDate(target)}</div>
+        <button class="cd-card-del" onclick="deleteCountdown('${ev.id}')" title="삭제">✕</button>
+      </div>`;
+  }).join('');
+}
+let cdIntervalId = setInterval(renderCountdowns, 60000);
+
+/* ============================== TIME CALCULATOR ============================== */
+function calculateTime() {
+  const s = document.getElementById('calcStart').value;
+  const e = document.getElementById('calcEnd').value;
+  if (!s || !e) return;
+  const start = new Date(s), end = new Date(e);
+  let diff = Math.abs(end - start);
+  const days = Math.floor(diff / 86400000); diff %= 86400000;
+  const hours = Math.floor(diff / 3600000); diff %= 3600000;
+  const mins = Math.floor(diff / 60000); diff %= 60000;
+  const secs = Math.floor(diff / 1000);
+  let parts = [];
+  if (days) parts.push(`${days}일`);
+  if (hours) parts.push(`${hours}시간`);
+  if (mins) parts.push(`${mins}분`);
+  if (secs || parts.length===0) parts.push(`${secs}초`);
+  const totalMins = Math.floor(Math.abs(end - start) / 60000);
+  const totalHours = (totalMins / 60).toFixed(1);
+  document.getElementById('calcResultValue').textContent = parts.join(' ');
+  document.getElementById('calcResultSub').textContent = `총 ${totalMins.toLocaleString()}분 (${totalHours}시간)`;
+  document.getElementById('calcResult').style.display = 'block';
+}
+function swapCalcTimes() {
+  const s = document.getElementById('calcStart');
+  const e = document.getElementById('calcEnd');
+  [s.value, e.value] = [e.value, s.value];
+}
+
+/* ============================== BMI ============================== */
+function calcBMI() {
+  const h = parseFloat(document.getElementById('bmiHeight').value);
+  const w = parseFloat(document.getElementById('bmiWeight').value);
+  if (!h || !w || h <= 0 || w <= 0) return;
+  const bmi = w / ((h/100) ** 2);
+  const bmiRound = Math.round(bmi * 10) / 10;
+  let cat, cls;
+  if (bmi < 18.5) { cat='저체중'; cls='bmi-underweight'; }
+  else if (bmi < 25) { cat='정상'; cls='bmi-normal'; }
+  else if (bmi < 30) { cat='과체중'; cls='bmi-overweight'; }
+  else { cat='비만'; cls='bmi-obese'; }
+  document.getElementById('bmiValue').textContent = bmiRound;
+  const catEl = document.getElementById('bmiCategory');
+  catEl.textContent = cat;
+  catEl.className = 'bmi-category ' + cls;
+  document.getElementById('bmiResult').style.display = 'block';
+  state.bmi.height = h;
+  state.bmi.records.unshift({ id:genId(), weight:w, bmi:bmiRound, cat, date:new Date().toISOString() });
+  saveState(); renderBMIRecords();
+}
+function deleteBMIRecord(id) {
+  state.bmi.records = state.bmi.records.filter(r => r.id !== id);
+  saveState(); renderBMIRecords();
+}
+function renderBMIRecords() {
+  const wrap = document.getElementById('bmiRecords');
+  if (!state.bmi.records.length) { wrap.innerHTML = '<div class="empty-msg">기록이 없습니다</div>'; return; }
+  wrap.innerHTML = state.bmi.records.map(r => `
+    <div class="bmi-record">
+      <div>
+        <span style="font-weight:600">${r.weight}kg</span>
+        <span style="color:var(--text2); margin-left:8px;">BMI ${r.bmi}</span>
+        <span style="color:var(--text3); margin-left:8px; font-size:12px;">${fmtDateShort(new Date(r.date))}</span>
+      </div>
+      <button class="record-del" onclick="deleteBMIRecord('${r.id}')" title="삭제">✕</button>
+    </div>
+  `).join('');
+}
+
+/* ============================== ALARM ============================== */
+let alarmFlashEl = null;
+let alarmCheckInterval = null;
+let firingAlarms = new Set();
+
+function startAlarmCheck() {
+  updateAlarmClock();
+  alarmCheckInterval = setInterval(() => {
+    updateAlarmClock();
+    checkAlarms();
+  }, 250);
+}
+
+function updateAlarmClock() {
+  const now = new Date();
+  const el = document.getElementById('alarmCurrentTime');
+  if (el) el.textContent = `${padZ(now.getHours())}:${padZ(now.getMinutes())}:${padZ(now.getSeconds())}`;
+  const dateEl = document.getElementById('alarmCurrentDate');
+  if (dateEl) dateEl.textContent = fmtDate(now);
+}
+
+function addAlarm() {
+  const time = document.getElementById('alarmTimeInput').value;
+  if (!time) return;
+  const label = document.getElementById('alarmLabel').value.trim() || '알림';
+  state.alarm.alarms.push({ id:genId(), time, label, active:true, lastFired:null });
+  document.getElementById('alarmTimeInput').value = '';
+  document.getElementById('alarmLabel').value = '';
+  saveState();
+  renderAlarms();
+}
+
+function deleteAlarm(id) {
+  state.alarm.alarms = state.alarm.alarms.filter(a => a.id !== id);
+  firingAlarms.delete(id);
+  saveState();
+  renderAlarms();
+  if (firingAlarms.size === 0) removeFlash();
+}
+
+function toggleAlarmActive(id) {
+  const alarm = state.alarm.alarms.find(a => a.id === id);
+  if (alarm) { alarm.active = !alarm.active; alarm.lastFired = null; }
+  saveState();
+  renderAlarms();
+}
+
+function dismissAlarm(id) {
+  firingAlarms.delete(id);
+  const alarm = state.alarm.alarms.find(a => a.id === id);
+  if (alarm) alarm.lastFired = new Date().toDateString();
+  saveState();
+  renderAlarms();
+  if (firingAlarms.size === 0) removeFlash();
+}
+
+function checkAlarms() {
+  const now = new Date();
+  const curTime = `${padZ(now.getHours())}:${padZ(now.getMinutes())}:${padZ(now.getSeconds())}`;
+  const todayStr = now.toDateString();
+  state.alarm.alarms.forEach(a => {
+    if (!a.active || a.lastFired === todayStr || firingAlarms.has(a.id)) return;
+    const target = a.time.length === 5 ? a.time + ':00' : a.time;
+    if (curTime === target) fireAlarm(a);
+  });
+}
+
+function fireAlarm(alarm) {
+  firingAlarms.add(alarm.id);
+  showFlash();
+  playAlarmSound();
+  renderAlarms();
+  setTimeout(() => { if (firingAlarms.has(alarm.id)) dismissAlarm(alarm.id); }, 15000);
+}
+
+function playAlarmSound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    for (let round = 0; round < 3; round++) {
+      const off = round * 1.0;
+      [880, 660, 880, 1100].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.frequency.value = freq;
+        osc.type = 'sine';
+        gain.gain.value = 0.3;
+        const t = ctx.currentTime + off + i * 0.15;
+        osc.start(t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+        osc.stop(t + 0.12);
+      });
+    }
+  } catch(e) {}
+}
+
+function showFlash() {
+  if (alarmFlashEl) return;
+  alarmFlashEl = document.createElement('div');
+  alarmFlashEl.className = 'alarm-flash';
+  document.body.appendChild(alarmFlashEl);
+}
+
+function removeFlash() {
+  if (alarmFlashEl) { alarmFlashEl.remove(); alarmFlashEl = null; }
+}
+
+function renderAlarms() {
+  const wrap = document.getElementById('alarmList');
+  if (!state.alarm.alarms.length) {
+    wrap.innerHTML = '<div class="empty-msg">설정된 알림이 없습니다</div>';
+    return;
+  }
+  wrap.innerHTML = state.alarm.alarms.map(a => {
+    const isFiring = firingAlarms.has(a.id);
+    return `
+      <div class="alarm-item${isFiring?' alarm-firing':''}${!a.active?' alarm-inactive':''}">
+        <div>
+          <div class="alarm-item-time mono">${escHtml(a.time)}</div>
+          <div class="alarm-item-label">${escHtml(a.label)}</div>
+        </div>
+        <div class="alarm-item-actions">
+          ${isFiring ? `<button class="btn btn-primary btn-sm" onclick="dismissAlarm('${a.id}')">확인</button>` : ''}
+          <label class="toggle" style="transform:scale(0.8);">
+            <input type="checkbox" ${a.active?'checked':''} onchange="toggleAlarmActive('${a.id}')">
+            <span class="toggle-slider"></span>
+          </label>
+          <button class="record-del" onclick="deleteAlarm('${a.id}')" title="삭제">✕</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+/* ============================== CALORIE ============================== */
+const FOOD_DB = [
+  { name:'양배추', cal:25, per:100, unit:'g', def:100, cat:'채소' },
+  { name:'당근', cal:41, per:100, unit:'g', def:50, cat:'채소' },
+  { name:'숙주', cal:28, per:100, unit:'g', def:80, cat:'채소' },
+  { name:'오이', cal:12, per:100, unit:'g', def:100, cat:'채소' },
+  { name:'큰토마토', cal:18, per:100, unit:'g', def:200, cat:'채소' },
+  { name:'팽이버섯', cal:37, per:100, unit:'g', def:100, cat:'채소' },
+  { name:'새송이버섯', cal:35, per:100, unit:'g', def:100, cat:'채소' },
+  { name:'느타리버섯', cal:33, per:100, unit:'g', def:80, cat:'채소' },
+  { name:'양파', cal:40, per:100, unit:'g', def:100, cat:'채소' },
+  { name:'다진마늘', cal:149, per:100, unit:'g', def:5, cat:'채소' },
+  { name:'계란후라이', cal:90, per:1, unit:'개', def:1, cat:'단백질' },
+  { name:'계란 스크램블', cal:100, per:1, unit:'개', def:1, cat:'단백질' },
+  { name:'삶은 계란', cal:78, per:1, unit:'개', def:1, cat:'단백질' },
+  { name:'닭가슴살', cal:165, per:100, unit:'g', def:100, cat:'단백질' },
+  { name:'삼겹살', cal:331, per:100, unit:'g', def:150, cat:'단백질' },
+  { name:'크래미', cal:95, per:100, unit:'g', def:50, cat:'단백질' },
+  { name:'밥', cal:150, per:100, unit:'g', def:210, cat:'탄수화물' },
+  { name:'우유', cal:63, per:100, unit:'ml', def:200, cat:'탄수화물' },
+  { name:'식빵', cal:265, per:100, unit:'g', def:30, cat:'탄수화물' },
+  { name:'파스타면', cal:131, per:100, unit:'g', def:100, cat:'탄수화물' },
+  { name:'간장', cal:8, per:1, unit:'큰술', def:1, cat:'소스' },
+  { name:'스리라차', cal:5, per:1, unit:'큰술', def:1, cat:'소스' },
+  { name:'굴소스', cal:9, per:1, unit:'큰술', def:1, cat:'소스' },
+  { name:'요리 올리고당', cal:30, per:1, unit:'큰술', def:1, cat:'소스' },
+  { name:'알룰로스', cal:1, per:1, unit:'큰술', def:1, cat:'소스' },
+  { name:'설탕', cal:46, per:1, unit:'큰술', def:1, cat:'소스' },
+  { name:'케첩', cal:15, per:1, unit:'큰술', def:1, cat:'소스' },
+  { name:'참치액', cal:5, per:1, unit:'큰술', def:1, cat:'소스' },
+  { name:'파스타 소스', cal:10, per:1, unit:'큰술', def:3, cat:'소스' },
+  { name:'콩기름', cal:884, per:100, unit:'ml', def:5, cat:'소스' },
+  { name:'올리브유', cal:884, per:100, unit:'ml', def:5, cat:'소스' },
+  { name:'참기름', cal:884, per:100, unit:'ml', def:5, cat:'소스' },
+  { name:'참치캔', cal:93, per:100, unit:'g', def:100, cat:'단백질' },
+  { name:'월남쌈', cal:30, per:1, unit:'장', def:3, cat:'탄수화물' },
+  { name:'대패 삼겹살', cal:331, per:100, unit:'g', def:100, cat:'단백질' },
+  { name:'우삼겹', cal:290, per:100, unit:'g', def:100, cat:'단백질' },
+  { name:'소고기(등심)', cal:247, per:100, unit:'g', def:100, cat:'단백질' },
+];
+
+let currentMeal = [];
+let selectedFoodIdx = -1;
+let calCatFilter = '전체';
+
+function filterCalCat(cat) {
+  calCatFilter = cat;
+  document.querySelectorAll('.cal-cats button').forEach(b => b.classList.toggle('active', b.textContent === cat));
+  selectedFoodIdx = -1;
+  document.getElementById('calAddArea').style.display = 'none';
+  renderFoodGrid();
+}
+
+function renderFoodGrid() {
+  const grid = document.getElementById('calFoodGrid');
+  grid.innerHTML = FOOD_DB
+    .map((f, i) => ({ ...f, idx: i }))
+    .filter(f => calCatFilter === '전체' || f.cat === calCatFilter)
+    .map(f => `<button class="cal-food-chip${f.idx===selectedFoodIdx?' selected':''}" onclick="selectFood(${f.idx})">${escHtml(f.name)}</button>`)
+    .join('');
+}
+
+function selectFood(idx) {
+  selectedFoodIdx = idx;
+  const f = FOOD_DB[idx];
+  document.getElementById('calSelectedName').textContent = f.name;
+  document.getElementById('calSelectedInfo').textContent = `${f.cal}kcal / ${f.per}${f.unit}`;
+  document.getElementById('calAmount').value = f.def;
+  document.getElementById('calUnit').textContent = f.unit;
+  document.getElementById('calAddArea').style.display = 'block';
+  renderFoodGrid();
+  document.getElementById('calAmount').focus();
+  document.getElementById('calAmount').select();
+}
+
+function addToMeal() {
+  if (selectedFoodIdx < 0) return;
+  const f = FOOD_DB[selectedFoodIdx];
+  const amt = parseFloat(document.getElementById('calAmount').value);
+  if (!amt || amt <= 0) return;
+  const cal = Math.round((amt / f.per) * f.cal);
+  currentMeal.push({ name:f.name, amount:amt, unit:f.unit, cal });
+  selectedFoodIdx = -1;
+  document.getElementById('calAddArea').style.display = 'none';
+  renderFoodGrid();
+  renderCurrentMeal();
+}
+
+function removeMealItem(idx) {
+  currentMeal.splice(idx, 1);
+  renderCurrentMeal();
+}
+
+function renderCurrentMeal() {
+  const wrap = document.getElementById('calMealItems');
+  const totalEl = document.getElementById('calTotal');
+  if (!currentMeal.length) {
+    wrap.innerHTML = '<div class="empty-msg">재료를 추가해보세요</div>';
+    totalEl.querySelector('.cal-total-value').textContent = '0 kcal';
+    return;
+  }
+  wrap.innerHTML = currentMeal.map((item, i) => `
+    <div class="cal-meal-item">
+      <div>
+        <span style="font-weight:500;">${escHtml(item.name)}</span>
+        <span style="color:var(--text2); margin-left:6px; font-size:12px;">${item.amount}${item.unit}</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span class="mono" style="font-weight:600;">${item.cal}kcal</span>
+        <button class="record-del" onclick="removeMealItem(${i})" title="삭제">✕</button>
+      </div>
+    </div>
+  `).join('');
+  const total = currentMeal.reduce((s, i) => s + i.cal, 0);
+  totalEl.querySelector('.cal-total-value').textContent = `${total} kcal`;
+}
+
+function saveMeal() {
+  if (!currentMeal.length) return;
+  const total = currentMeal.reduce((s, i) => s + i.cal, 0);
+  const foods = currentMeal.map(i => `${i.name} ${i.amount}${i.unit}`).join(', ');
+  state.calorie.meals.unshift({ id:genId(), items:[...currentMeal], total, foods, date:new Date().toISOString() });
+  currentMeal = [];
+  saveState();
+  renderCurrentMeal();
+  renderCalorieMeals();
+}
+
+function clearCurrentMeal() {
+  currentMeal = [];
+  selectedFoodIdx = -1;
+  document.getElementById('calAddArea').style.display = 'none';
+  renderFoodGrid();
+  renderCurrentMeal();
+}
+
+function deleteCalorieMeal(id) {
+  state.calorie.meals = state.calorie.meals.filter(m => m.id !== id);
+  saveState();
+  renderCalorieMeals();
+}
+
+function renderCalorieMeals() {
+  const wrap = document.getElementById('calMealHistory');
+  if (!state.calorie.meals.length) {
+    wrap.innerHTML = '<div class="empty-msg">저장된 기록이 없습니다</div>';
+    return;
+  }
+  wrap.innerHTML = state.calorie.meals.map(m => `
+    <div class="cal-history-item">
+      <div class="cal-history-header">
+        <div>
+          <span class="mono" style="font-weight:700; font-size:16px; color:var(--accent);">${m.total}kcal</span>
+          <span style="color:var(--text3); margin-left:8px; font-size:12px;">${fmtDate(new Date(m.date))}</span>
+        </div>
+        <button class="record-del" onclick="deleteCalorieMeal('${m.id}')" title="삭제">✕</button>
+      </div>
+      <div class="cal-history-foods">${escHtml(m.foods)}</div>
+    </div>
+  `).join('');
+}
+
+/* ============================== EXPORT / IMPORT ============================== */
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `timer-hub-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function importJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (data.settings) state.settings = { ...state.settings, ...data.settings };
+      if (data.tracker) state.tracker = { ...state.tracker, ...data.tracker };
+      if (data.countdown) state.countdown = { ...state.countdown, ...data.countdown };
+      if (data.bmi) state.bmi = { ...state.bmi, ...data.bmi };
+      if (data.alarm) state.alarm = { ...state.alarm, ...data.alarm };
+      if (data.calorie) state.calorie = { ...state.calorie, ...data.calorie };
+      saveState();
+      applyAll();
+      closeSettings();
+      alert('데이터를 성공적으로 가져왔습니다.');
+    } catch(err) { alert('올바른 JSON 파일이 아닙니다.'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+function clearAllData() {
+  if (!confirm('모든 데이터를 초기화하시겠습니까?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+}
+
+/* ============================== INIT ============================== */
+function applyAll() {
+  applyTheme();
+  applyAccent(state.settings.accent);
+  applyBreathing();
+  renderColorOptions();
+  updatePomoDisplay();
+  renderTrackerTime();
+  renderTrackerRecords();
+  renderCountdowns();
+  renderBMIRecords();
+  if (state.bmi.height) document.getElementById('bmiHeight').value = state.bmi.height;
+  renderAlarms();
+  startAlarmCheck();
+  renderFoodGrid();
+  renderCurrentMeal();
+  renderCalorieMeals();
+}
+loadState();
+applyAll();
+</script>
+</body>
+</html>
